@@ -5,7 +5,7 @@ implementation is the standard. Fork code stays only where switching would remov
 (media delivery and HLS, adaptive quality, view-only, the queued WebSocket writer), layered on top of
 upstream's code. Take upstream's tests as the base and add the fork's checks with the same fakes. Each
 merge is reviewed in its pull request; this file lists what stays different afterwards. Last merged
-upstream commit: `4cc7798` (2026-12-07).
+upstream commit: `4cc7798` (PR #41, 2026-12-07).
 
 ## Deliberate divergences
 
