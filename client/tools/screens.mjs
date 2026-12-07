@@ -68,7 +68,14 @@ const member = (id, name, over) => ({
 })
 
 // the room: Matze (admin, this session) with three others
-function room({ host = 's3', admin = true, lockedControls = false, lockedFiles = false, viewOnly = false } = {}) {
+function room({
+  host = 's3',
+  admin = true,
+  lockedControls = false,
+  lockedFiles = false,
+  viewOnly = false,
+  privateMode = false,
+} = {}) {
   return {
     session_id: 's1',
     sessions: {
@@ -80,7 +87,7 @@ function room({ host = 's3', admin = true, lockedControls = false, lockedFiles =
       s4: member('s4', 'Bo', { is_admin: true }),
     },
     settings: {
-      private_mode: false,
+      private_mode: privateMode,
       locked_logins: false,
       locked_controls: lockedControls,
       control_protection: false,
@@ -451,6 +458,24 @@ await shot('desktop-settings-files', {
   state: { host: 's1', lockedFiles: true },
   after: (page) => page.getByTestId('lock-switch-file_transfer').scrollIntoViewIfNeeded(),
 })
+// the room's settings (admins) with their hints, and the chat images switch
+await shot('desktop-settings-room', {
+  ...desktop,
+  side: true,
+  tab: 'settings',
+  state: { host: 's1', privateMode: true },
+  after: (page) => page.getByTestId('room-switch-merciful_reconnect').scrollIntoViewIfNeeded(),
+})
+await shot('phone-settings-room', {
+  ...phone,
+  side: true,
+  tab: 'settings',
+  state: { host: 's1' },
+  after: (page) => page.getByTestId('room-switch-private_mode').scrollIntoViewIfNeeded(),
+})
+// private mode as a user sees it: the notice on the picture instead of a stalled video
+await shot('desktop-private-mode', { ...desktop, side: false, state: { admin: false, privateMode: true } })
+await shot('phone-private-mode', { ...phone, side: false, state: { admin: false, privateMode: true } })
 // the Members tab: everyone with their roles, a member's menu from a tap (the phone has no room bar)
 await shot('desktop-members', { ...desktop, side: true, tab: 'members', state: { host: 's3' } })
 await shot('phone-members', { ...phone, side: true, tab: 'members', state: { host: 's3' } })

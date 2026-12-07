@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { CaretDownIcon, PlayIcon, SignOutIcon, SquareIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { useActions } from '@/state/actions'
-import { isLocked, type LockResource, type ViewerSettings } from '@/state/app'
+import { isLocked, ROOM_SETTINGS, type LockResource, type ViewerSettings } from '@/state/app'
 import { ask } from '@/state/dialogs'
 import { useNeko } from '@/state/provider'
 import { setSetting } from '@/state/settings'
@@ -65,7 +65,8 @@ function Select({ children, ...props }: React.ComponentProps<'select'>) {
 }
 
 // The settings of the fork's design, in groups as the Vue client had them: Stream, Input, Chat,
-// Room (admins: the locks of control, login and file transfer, and the live broadcast) and Account
+// Room (admins: the locks of control, login and file transfer, the room's settings and the live
+// broadcast) and Account
 // (language, logging out after asking).
 // The rows are upstream's settings (features/settings/Settings.tsx, which stays as it is).
 export function Settings() {
@@ -96,7 +97,8 @@ export function Settings() {
   useEffect(() => setUrl(broadcast.url), [broadcast.url])
 
   const toggle = (
-    key: keyof ViewerSettings & ('scroll_invert' | 'autoplay' | 'ignore_emotes' | 'chat_sound' | 'links_in_app'),
+    key: keyof ViewerSettings &
+      ('scroll_invert' | 'autoplay' | 'ignore_emotes' | 'chat_sound' | 'chat_images' | 'links_in_app'),
     name: string,
   ) => (
     <li className={row}>
@@ -163,6 +165,7 @@ export function Settings() {
       <Section title={t('fork:settings.chat')}>
         {toggle('chat_sound', t('setting.chat_sound'))}
         {toggle('ignore_emotes', t('setting.ignore_emotes'))}
+        {toggle('chat_images', t('setting.chat_images'))}
         {openInApp && toggle('links_in_app', t('setting.links_in_app'))}
       </Section>
 
@@ -177,6 +180,22 @@ export function Settings() {
               )
             }
           </EachHook>
+          {/* the room's settings, for everyone in it: shown as the server last sent them (system/settings),
+              so a switch moves once the change is in, whoever made it; upstream's tooltip is the hint */}
+          {ROOM_SETTINGS.map((key) => (
+            <li className={row} key={key}>
+              <span className={label}>
+                {t(`setting.${key}`)}
+                <small>{t(`setting.${key}_desc`)}</small>
+              </span>
+              <Switch
+                label={t(`setting.${key}`)}
+                data-testid={`room-switch-${key}`}
+                checked={roomSettings[key]}
+                onChange={(e) => actions.setRoomSetting(key, e.target.checked)}
+              />
+            </li>
+          ))}
           <li className={cn(row, 'flex-col items-stretch gap-2 py-2.5')}>
             <div className="flex items-center justify-between gap-4">
               <span className={label}>
