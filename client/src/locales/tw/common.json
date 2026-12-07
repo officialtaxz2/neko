@@ -4,6 +4,7 @@
   "admin_loggedin": "您已經以管理員身份登入",
   "you": "您",
   "somebody": "某人",
+  "private_mode": "已啟用私密模式，只有管理員可以看到房間",
   "side": {
     "settings": "設定"
   },
@@ -65,9 +66,19 @@
     "autoplay": "自動播放影片",
     "ignore_emotes": "忽略表情符號",
     "chat_sound": "播放聊天音效",
+    "chat_images": "在聊天中顯示圖片",
     "links_in_app": "一律在應用程式內開啟連結",
     "keyboard_layout": "鍵盤配置",
-    "broadcast_title": "直播"
+    "broadcast_title": "直播",
+    "room_title": "房間設定",
+    "private_mode": "私密模式",
+    "private_mode_desc": "使用者收不到影像和音訊，也無法取得控制；管理員仍可以。",
+    "control_protection": "控制保護",
+    "control_protection_desc": "房間內沒有管理員時，對使用者鎖定控制。",
+    "implicit_hosting": "隱含控制",
+    "implicit_hosting_desc": "除非控制已鎖定，使用者點擊畫面即可取得控制。",
+    "merciful_reconnect": "寬容重新連線",
+    "merciful_reconnect_desc": "新的連線會取代仍在連線的工作階段，而不會被拒絕。"
   },
   "connection": {
     "reconnecting": "正在重新連線…",

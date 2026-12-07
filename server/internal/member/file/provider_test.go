@@ -2,8 +2,14 @@ package file
 
 import (
 	"encoding/json"
+	"maps"
+	"os"
+	"path/filepath"
+	"runtime/debug"
+	"slices"
 	"testing"
 
+	"github.com/m1k1o/neko/server/pkg/types"
 	"github.com/m1k1o/neko/server/pkg/utils"
 )
 
@@ -44,5 +50,65 @@ func TestMemberProviderCtx_hash(t *testing.T) {
 		if hashedPasswordStr != hashedPassword {
 			t.Errorf("hashedPasswordStr: %s != hashedPassword: %s", hashedPasswordStr, hashedPassword)
 		}
+	}
+}
+
+func TestMemberProviderCtx_SelectAll(t *testing.T) {
+	provider := &MemberProviderCtx{
+		config: Config{
+			Path: filepath.Join(t.TempDir(), "members.json"),
+		},
+	}
+
+	for _, id := range []string{"dave", "alice", "erin", "bob", "carol"} {
+		if _, err := provider.Insert(id, "password", types.MemberProfile{Name: id}); err != nil {
+			t.Fatalf("provider.Insert() returned error: %s", err)
+		}
+	}
+
+	pages := [][]string{{"alice", "bob"}, {"carol", "dave"}, {"erin"}}
+	for i, want := range pages {
+		profiles, err := provider.SelectAll(2, i*2)
+		if err != nil {
+			t.Fatalf("provider.SelectAll() returned error: %s", err)
+		}
+
+		got := slices.Sorted(maps.Keys(profiles))
+		if !slices.Equal(got, want) {
+			t.Errorf("page %d: got %v, want %v", i, got, want)
+		}
+	}
+}
+
+func TestMemberProviderCtx_ClosesFile(t *testing.T) {
+	if _, err := os.ReadDir("/proc/self/fd"); err != nil {
+		t.Skip("/proc/self/fd is not available")
+	}
+
+	// keep the GC from closing leaked files behind our back
+	defer debug.SetGCPercent(debug.SetGCPercent(-1))
+
+	provider := &MemberProviderCtx{
+		config: Config{
+			Path: filepath.Join(t.TempDir(), "members.json"),
+		},
+	}
+
+	if _, err := provider.Insert("alice", "password", types.MemberProfile{Name: "alice"}); err != nil {
+		t.Fatalf("provider.Insert() returned error: %s", err)
+	}
+
+	before, _ := os.ReadDir("/proc/self/fd")
+
+	for i := 0; i < 20; i++ {
+		if _, err := provider.Select("alice"); err != nil {
+			t.Fatalf("provider.Select() returned error: %s", err)
+		}
+	}
+
+	after, _ := os.ReadDir("/proc/self/fd")
+
+	if len(after) > len(before) {
+		t.Errorf("%d file descriptors left open", len(after)-len(before))
 	}
 }

@@ -5,7 +5,7 @@ implementation is the standard. Fork code stays only where switching would remov
 (media delivery and HLS, adaptive quality, view-only, the queued WebSocket writer), layered on top of
 upstream's code. Take upstream's tests as the base and add the fork's checks with the same fakes. Each
 merge is reviewed in its pull request; this file lists what stays different afterwards. Last merged
-upstream commit: `8fd303c` (PR #37, 2026-11-20).
+upstream commit: `4cc7798` (PR #41, 2026-12-07).
 
 ## Deliberate divergences
 
@@ -19,6 +19,7 @@ upstream commit: `8fd303c` (PR #37, 2026-11-20).
 | `apps/brave` | Locked-down `policies.json` | Only the restrictions a shared session needs (extensions, downloads, upload dialogs allowed) | Extensions are installed by hand; history and tabs are kept. |
 | `apps/brave/supervisord*.conf` | `command=` only | `stopasgroup=true` and `--no-default-browser-check` | `/usr/bin/brave-browser` does not forward the stop signal; without it Brave is killed and loses its tabs. |
 | `apps/helium` | does not exist | Fork-only app, also started through `runtime/chromium-unlock` | Keeps Helium's profile (`helium/` subdirectory) free of stale locks. |
+| Room settings and chat images (#737, #745) | In upstream's `features/settings/Settings.tsx` (title tooltips) | The same switches in `client/src/fork/settings/Settings.tsx`: the four room settings in the admins' Room section with their description as a hint below, "Show Images in Chat" in the Chat section; the new strings translated into every language | The fork shows its own settings tab; a tooltip does not reach a phone. |
 | Client | React client | Design in `client/src/fork/`; trackpad, `setInputMode` and `HLSTransport` in `client/core`; other fork code marked "the fork" | See `client/src/fork/README.md`. |
 
 ## Capture subscription API (#699)

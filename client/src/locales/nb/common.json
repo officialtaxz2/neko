@@ -4,6 +4,7 @@
   "admin_loggedin": "Du er innlogget som administrator",
   "you": "Deg",
   "somebody": "Noen",
+  "private_mode": "Privatmodus er på, bare administratorer kan se rommet",
   "side": {
     "settings": "Innstillinger"
   },
@@ -65,9 +66,19 @@
     "autoplay": "Spill video automatisk",
     "ignore_emotes": "Ignorer smilefjes",
     "chat_sound": "Sludringslyd",
+    "chat_images": "Vis bilder i sludringen",
     "links_in_app": "Åpne alltid lenker i appen",
     "keyboard_layout": "Tastaturoppsett",
-    "broadcast_title": "Direktesending"
+    "broadcast_title": "Direktesending",
+    "room_title": "Rominnstillinger",
+    "private_mode": "Privatmodus",
+    "private_mode_desc": "Brukere får verken bilde eller lyd og kan ikke ta kontroll; administratorer kan.",
+    "control_protection": "Kontrollbeskyttelse",
+    "control_protection_desc": "Kontrollene er låst for brukere så lenge ingen administrator er i rommet.",
+    "implicit_hosting": "Implisitt kontroll",
+    "implicit_hosting_desc": "Brukere tar kontroll ved å klikke på skjermen, med mindre kontrollene er låst.",
+    "merciful_reconnect": "Tilgivende gjenoppkobling",
+    "merciful_reconnect_desc": "En ny tilkobling erstatter en økt som fortsatt er tilkoblet, i stedet for å bli avvist."
   },
   "connection": {
     "reconnecting": "Kobler til igjen...",

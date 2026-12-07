@@ -36,8 +36,16 @@ func (h *RoomHandler) controlStatus(w http.ResponseWriter, r *http.Request) erro
 
 func (h *RoomHandler) controlRequest(w http.ResponseWriter, r *http.Request) error {
 	session, _ := auth.GetSession(r)
+	if session.IsHost() {
+		return utils.HttpUnprocessableEntity("session is already the host")
+	}
+
+	if h.sessions.Settings().LockedControls && !session.Profile().IsAdmin {
+		return utils.HttpForbidden("controls are locked")
+	}
+
 	host, hasHost := h.sessions.GetHost()
-	if hasHost {
+	if hasHost && !h.sessions.Settings().ImplicitHosting {
 		// TODO: Some throttling mechanism to prevent spamming.
 
 		// let host know that someone wants to take control
@@ -48,10 +56,6 @@ func (h *RoomHandler) controlRequest(w http.ResponseWriter, r *http.Request) err
 			})
 
 		return utils.HttpError(http.StatusAccepted, "control request sent")
-	}
-
-	if h.sessions.Settings().LockedControls && !session.Profile().IsAdmin {
-		return utils.HttpForbidden("controls are locked")
 	}
 
 	session.SetAsHost()
@@ -87,7 +91,7 @@ func (h *RoomHandler) controlGive(w http.ResponseWriter, r *http.Request) error 
 		return utils.HttpNotFound("target session was not found")
 	}
 
-	if !target.Profile().IsInteractive() || !target.Profile().CanHost {
+	if !target.Profile().IsInteractive() || !target.Profile().CanHost || target.PrivateModeEnabled() {
 		return utils.HttpBadRequest("target session is not allowed to host")
 	}
 

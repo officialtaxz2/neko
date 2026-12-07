@@ -128,6 +128,38 @@ test('settings: the room section has the file-transfer lock next to control and 
   expect(switches(render(room({ files: true }), <Settings />))).toEqual([]) // admins only
 })
 
+test('settings: admins get the room settings with their hints, as the server last sent them', () => {
+  vi.stubGlobal('window', { innerWidth: 1920 })
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  const switches = (html: string) =>
+    Object.fromEntries(
+      [...html.matchAll(/<input[^>]*data-testid="room-switch-(\w+)"[^>]*\/>/g)].map((m) => [
+        m[1],
+        m[0].includes('checked=""'),
+      ]),
+    )
+  const ROOM = ['private_mode', 'control_protection', 'implicit_hosting', 'merciful_reconnect']
+  expect(switches(render(room(), <Settings />))).toEqual({}) // admins only
+  const neko = room({ admin: true })
+  neko.client.store.setState((s) => ({ settings: { ...s.settings, private_mode: true, implicit_hosting: true } }))
+  const html = render(neko, <Settings />)
+  expect(switches(html)).toEqual({
+    private_mode: true,
+    control_protection: false,
+    implicit_hosting: true,
+    merciful_reconnect: false,
+  })
+  for (const key of ROOM) expect(html).toContain(`setting.${key}_desc`)
+})
+
+test('settings: everyone has the chat images switch, off by default', () => {
+  vi.stubGlobal('window', { innerWidth: 1920 })
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  const html = render(room(), <Settings />)
+  expect(html).toMatch(/<input[^>]*aria-label="setting\.chat_images"[^>]*\/>/)
+  expect(html).not.toMatch(/<input[^>]*aria-label="setting\.chat_images"[^>]*checked=""/)
+})
+
 test('member list: everyone connected with their roles, you first as "(you)", the others open the member menu', () => {
   const neko = room()
   neko.app.setState({ ignored: { b: true } })

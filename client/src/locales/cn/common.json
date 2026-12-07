@@ -4,6 +4,7 @@
   "admin_loggedin": "您以管理员身份登录",
   "you": "你",
   "somebody": "某人",
+  "private_mode": "已启用私密模式，只有管理员可以看到房间",
   "side": {
     "settings": "设置"
   },
@@ -65,9 +66,19 @@
     "autoplay": "自动播放视频",
     "ignore_emotes": "忽略表情符号",
     "chat_sound": "播放聊天提示音",
+    "chat_images": "在聊天中显示图片",
     "links_in_app": "始终在应用内打开链接",
     "keyboard_layout": "键盘布局",
-    "broadcast_title": "直播流"
+    "broadcast_title": "直播流",
+    "room_title": "房间设置",
+    "private_mode": "私密模式",
+    "private_mode_desc": "用户收不到视频和音频，也无法获取控制；管理员仍可以。",
+    "control_protection": "控制保护",
+    "control_protection_desc": "房间内没有管理员时，为用户锁定控制。",
+    "implicit_hosting": "隐式控制",
+    "implicit_hosting_desc": "除非控制已锁定，用户点击屏幕即可获取控制。",
+    "merciful_reconnect": "宽容重连",
+    "merciful_reconnect_desc": "新的连接会替换仍在连接的会话，而不会被拒绝。"
   },
   "connection": {
     "reconnecting": "正在重新连接",

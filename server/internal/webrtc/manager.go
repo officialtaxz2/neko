@@ -654,7 +654,7 @@ func (manager *WebRTCManagerCtx) openPeer(session types.Session, lease types.Med
 	peer.initialOffer = offer
 
 	// on negotiation needed handler must be registered after creating initial
-	// offer, otherwise it can fire and intercept sucessful negotiation
+	// offer, otherwise it can fire and intercept successful negotiation
 
 	connection.OnNegotiationNeeded(func() {
 		logger.Warn().Msg("negotiation is needed")

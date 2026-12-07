@@ -4,6 +4,7 @@
   "admin_loggedin": "Du bist eingeloggt als Admin.",
   "you": "Du",
   "somebody": "Jemand",
+  "private_mode": "Privatmodus ist aktiv, nur Admins sehen den Raum",
   "side": {
     "settings": "Einstellungen"
   },
@@ -65,9 +66,19 @@
     "autoplay": "Video automatisch abspielen",
     "ignore_emotes": "Emotes ignorieren",
     "chat_sound": "Chat-Sound abspielen",
+    "chat_images": "Bilder im Chat anzeigen",
     "links_in_app": "Links immer in der App öffnen",
     "keyboard_layout": "Tastaturbelegung",
-    "broadcast_title": "Live-Übertragung"
+    "broadcast_title": "Live-Übertragung",
+    "room_title": "Raumeinstellungen",
+    "private_mode": "Privatmodus",
+    "private_mode_desc": "Nutzer bekommen weder Bild noch Ton und können die Steuerung nicht übernehmen; Admins schon.",
+    "control_protection": "Steuerungsschutz",
+    "control_protection_desc": "Die Steuerung ist für Nutzer gesperrt, solange kein Admin im Raum ist.",
+    "implicit_hosting": "Implizites Steuern",
+    "implicit_hosting_desc": "Nutzer übernehmen die Steuerung per Klick auf den Bildschirm, außer die Steuerung ist gesperrt.",
+    "merciful_reconnect": "Nachsichtiges Neuverbinden",
+    "merciful_reconnect_desc": "Eine neue Verbindung ersetzt eine noch verbundene Sitzung, statt abgelehnt zu werden."
   },
   "connection": {
     "reconnecting": "Erneut verbinden...",

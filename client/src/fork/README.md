@@ -23,8 +23,8 @@ sync with upstream touches as few upstream files as possible.
   (`useTools`): the desktop's `RoomTools` (fullscreen and the More popover), the phone's `MoreSheet`,
   both showing `MoreTools`, and `ClipboardPanel` (the remote clipboard with the recent texts).
 - `settings/`: `Settings`, upstream's settings in the Vue client's groups (Stream, Input, Chat, Room
-  for admins, Account with logging out after asking); upstream's `features/settings/Settings.tsx`
-  stays as it is. A plugin's lock (file transfer) comes through the `room.lock` slot: a switch in the
+  for admins with the locks and the room settings, Account with logging out after asking); upstream's
+  `features/settings/Settings.tsx` stays as it is. A plugin's lock (file transfer) comes through the `room.lock` slot: a switch in the
   Room section and a chip in the `Header`, which leaves out the plugin's own header button.
 - `connect/`: `ShareConnect`, the login screen of a view-only share link (`#/<token>`, see
   `src/state/viewonly.ts` and `docs/ARCHITECTURE.md`); `layout/PassiveBar` is its playback bar.

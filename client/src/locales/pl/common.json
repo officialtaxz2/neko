@@ -4,6 +4,7 @@
   "admin_loggedin": "Jesteś zalogowany jako administrator",
   "you": "Ty",
   "somebody": "Ktoś",
+  "private_mode": "Tryb prywatny jest włączony, tylko administratorzy widzą pokój",
   "side": {
     "settings": "Ustawienia"
   },
@@ -65,9 +66,19 @@
     "autoplay": "Autoodtwarzanie wideo",
     "ignore_emotes": "Ignoruj emotki",
     "chat_sound": "Odtwarzaj dźwięk czatu",
+    "chat_images": "Pokazuj obrazy na czacie",
     "links_in_app": "Zawsze otwieraj linki w aplikacji",
     "keyboard_layout": "Układ klawiatury",
-    "broadcast_title": "Transmisja na żywo"
+    "broadcast_title": "Transmisja na żywo",
+    "room_title": "Ustawienia pokoju",
+    "private_mode": "Tryb prywatny",
+    "private_mode_desc": "Użytkownicy nie otrzymują obrazu ani dźwięku i nie mogą przejąć sterowania; administratorzy mogą.",
+    "control_protection": "Ochrona sterowania",
+    "control_protection_desc": "Sterowanie jest zablokowane dla użytkowników, gdy w pokoju nie ma żadnego administratora.",
+    "implicit_hosting": "Niejawne sterowanie",
+    "implicit_hosting_desc": "Użytkownicy przejmują sterowanie kliknięciem w ekran, chyba że sterowanie jest zablokowane.",
+    "merciful_reconnect": "Wyrozumiałe ponowne łączenie",
+    "merciful_reconnect_desc": "Nowe połączenie zastępuje sesję, która jest wciąż połączona, zamiast zostać odrzucone."
   },
   "connection": {
     "reconnecting": "Ponowne łączenie...",

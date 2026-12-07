@@ -4,6 +4,7 @@
   "admin_loggedin": "Ste prihlásení/á ako administrátor",
   "you": "Vy",
   "somebody": "Niekto",
+  "private_mode": "Súkromný režim je zapnutý, miestnosť vidia iba administrátori",
   "side": {
     "settings": "Nastavenia"
   },
@@ -65,9 +66,19 @@
     "autoplay": "Automatické prehrávanie videa",
     "ignore_emotes": "Ignorovať smajlíky",
     "chat_sound": "Prehrávať zvuky chatu",
+    "chat_images": "Zobrazovať obrázky v chate",
     "links_in_app": "Vždy otvárať odkazy v aplikácii",
     "keyboard_layout": "Rozloženie klávesnice",
-    "broadcast_title": "Živé vysielanie"
+    "broadcast_title": "Živé vysielanie",
+    "room_title": "Nastavenia miestnosti",
+    "private_mode": "Súkromný režim",
+    "private_mode_desc": "Používatelia nedostávajú obraz ani zvuk a nemôžu prevziať ovládanie; administrátori áno.",
+    "control_protection": "Ochrana ovládania",
+    "control_protection_desc": "Ovládanie je pre používateľov zakázané, kým v miestnosti nie je žiadny administrátor.",
+    "implicit_hosting": "Implicitné ovládanie",
+    "implicit_hosting_desc": "Používatelia prevezmú ovládanie kliknutím na obrazovku, ak ovládanie nie je zakázané.",
+    "merciful_reconnect": "Zhovievavé opätovné pripojenie",
+    "merciful_reconnect_desc": "Nové pripojenie nahradí reláciu, ktorá je stále pripojená, namiesto toho, aby bolo odmietnuté."
   },
   "connection": {
     "reconnecting": "Obnova spojenia...",

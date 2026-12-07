@@ -4,6 +4,7 @@
   "admin_loggedin": "管理者としてログインしています",
   "you": "あなた",
   "somebody": "誰か",
+  "private_mode": "プライベートモードが有効です。ルームを見られるのは管理者のみです",
   "side": {
     "settings": "設定"
   },
@@ -65,9 +66,19 @@
     "autoplay": "動画を自動再生する",
     "ignore_emotes": "絵文字を無視する",
     "chat_sound": "チャットで音を再生する",
+    "chat_images": "チャットに画像を表示する",
     "links_in_app": "リンクを常にアプリ内で開く",
     "keyboard_layout": "キーボード配列",
-    "broadcast_title": "ライブ配信"
+    "broadcast_title": "ライブ配信",
+    "room_title": "ルーム設定",
+    "private_mode": "プライベートモード",
+    "private_mode_desc": "ユーザは映像も音声も受信せず、コントロールも取得できません。管理者は可能です。",
+    "control_protection": "コントロール保護",
+    "control_protection_desc": "ルームに管理者がいない間、ユーザに対してコントロールをロックします。",
+    "implicit_hosting": "暗黙的なホスト",
+    "implicit_hosting_desc": "コントロールがロックされていなければ、ユーザは画面をクリックしてコントロールを取得します。",
+    "merciful_reconnect": "寛容な再接続",
+    "merciful_reconnect_desc": "新しい接続は拒否されず、まだ接続中のセッションを置き換えます。"
   },
   "connection": {
     "reconnecting": "再接続中...",
