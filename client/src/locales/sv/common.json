@@ -4,6 +4,7 @@
   "admin_loggedin": "Du är inloggad som en administratör",
   "you": "Du",
   "somebody": "Någon",
+  "private_mode": "Privat läge är på, bara administratörer kan se rummet",
   "side": {
     "settings": "Inställningar"
   },
@@ -65,9 +66,19 @@
     "autoplay": "Automatisk uppspelning av video",
     "ignore_emotes": "Ignorera emojis",
     "chat_sound": "Spela chattljud",
+    "chat_images": "Visa bilder i chatten",
     "links_in_app": "Öppna alltid länkar i appen",
     "keyboard_layout": "Tangentbordslayout",
-    "broadcast_title": "Livesändning"
+    "broadcast_title": "Livesändning",
+    "room_title": "Rumsinställningar",
+    "private_mode": "Privat läge",
+    "private_mode_desc": "Användare får varken bild eller ljud och kan inte ta kontroll; administratörer kan.",
+    "control_protection": "Kontrollskydd",
+    "control_protection_desc": "Kontrollerna är låsta för användare så länge ingen administratör är i rummet.",
+    "implicit_hosting": "Implicit kontroll",
+    "implicit_hosting_desc": "Användare tar kontroll genom att klicka på skärmen, om inte kontrollerna är låsta.",
+    "merciful_reconnect": "Förlåtande återanslutning",
+    "merciful_reconnect_desc": "En ny anslutning ersätter en session som fortfarande är ansluten i stället för att nekas."
   },
   "connection": {
     "reconnecting": "Återansluter...",

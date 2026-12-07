@@ -4,6 +4,7 @@
   "admin_loggedin": "Registrado como admin",
   "you": "Tú",
   "somebody": "Alguien",
+  "private_mode": "El modo privado está activado, solo los admins pueden ver la sala",
   "side": {
     "settings": "Configuración"
   },
@@ -65,9 +66,19 @@
     "autoplay": "Reproducir video automáticamente",
     "ignore_emotes": "Ignorar emoticonos",
     "chat_sound": "Reproducir sonido del chat",
+    "chat_images": "Mostrar imágenes en el chat",
     "links_in_app": "Abrir siempre los enlaces en la aplicación",
     "keyboard_layout": "Diseño del teclado",
-    "broadcast_title": "Transmisión en vivo"
+    "broadcast_title": "Transmisión en vivo",
+    "room_title": "Ajustes de la sala",
+    "private_mode": "Modo privado",
+    "private_mode_desc": "Los usuarios no reciben vídeo ni audio y no pueden tomar el control; los admins sí.",
+    "control_protection": "Protección de controles",
+    "control_protection_desc": "Los controles se bloquean para los usuarios mientras no haya ningún admin en la sala.",
+    "implicit_hosting": "Control implícito",
+    "implicit_hosting_desc": "Los usuarios toman el control haciendo clic en la pantalla, salvo que los controles estén bloqueados.",
+    "merciful_reconnect": "Reconexión tolerante",
+    "merciful_reconnect_desc": "Una nueva conexión reemplaza a una sesión que sigue conectada en lugar de ser rechazada."
   },
   "connection": {
     "reconnecting": "Reconectando...",

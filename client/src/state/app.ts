@@ -20,6 +20,9 @@ export const defaults = {
   chat_sound: false,
   // open chat links on the remote desktop instead of locally (needs the openinapp plugin)
   links_in_app: false,
+  // show the images of the chat (![alt](url), links to an image file); off: nothing is fetched from
+  // the hosts other users link to, which would learn this viewer's address
+  chat_images: false,
   keyboard_layout: 'us',
   // the fork: touch input (features/input), under the Vue client's keys
   force_touch: false,
@@ -87,6 +90,11 @@ export const name = (client: NekoClient, id?: string | null) =>
 export const selectMuted = (s: State, id = s.session_id) =>
   !!id && s.sessions[id]?.profile.plugins?.['chat.can_send'] === false
 export const isMuted = (client: NekoClient, id?: string | null) => selectMuted(client.state, id)
+
+// the room settings an admin switches in the settings tab; the locks are in the header, and
+// inactive_cursors is left out because this client does not draw the other members' cursors
+export const ROOM_SETTINGS = ['private_mode', 'control_protection', 'implicit_hosting', 'merciful_reconnect'] as const
+export type RoomSetting = (typeof ROOM_SETTINGS)[number]
 
 export type LockResource = 'login' | 'control'
 export const isLocked = (r: LockResource, settings: Settings) =>

@@ -4,6 +4,7 @@
   "admin_loggedin": "Sinä olet kirjautunut valvojana",
   "you": "Sinä",
   "somebody": "Joku",
+  "private_mode": "Yksityistila on päällä, vain valvojat näkevät huoneen",
   "side": {
     "settings": "Asetukset"
   },
@@ -65,9 +66,19 @@
     "autoplay": "Automaattisesti toista video",
     "ignore_emotes": "Estä emojit",
     "chat_sound": "Soita viesti ääni",
+    "chat_images": "Näytä kuvat chatissa",
     "links_in_app": "Avaa linkit aina sovelluksessa",
     "keyboard_layout": "Näppäimistöasettelu",
-    "broadcast_title": "Suora Lähetys"
+    "broadcast_title": "Suora Lähetys",
+    "room_title": "Huoneen asetukset",
+    "private_mode": "Yksityistila",
+    "private_mode_desc": "Käyttäjät eivät saa kuvaa eivätkä ääntä eivätkä voi ottaa kontrollia; valvojat voivat.",
+    "control_protection": "Kontrollien suojaus",
+    "control_protection_desc": "Kontrollit ovat lukittu käyttäjiltä aina, kun huoneessa ei ole valvojaa.",
+    "implicit_hosting": "Implisiittinen ohjaus",
+    "implicit_hosting_desc": "Käyttäjät ottavat kontrollin klikkaamalla näyttöä, ellei kontrolleja ole lukittu.",
+    "merciful_reconnect": "Armollinen uudelleenyhdistäminen",
+    "merciful_reconnect_desc": "Uusi yhteys korvaa vielä yhdistetyn istunnon sen sijaan, että se hylättäisiin."
   },
   "connection": {
     "reconnecting": "Yhteyttä yritetään palauttaa...",

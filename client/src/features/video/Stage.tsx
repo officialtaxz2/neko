@@ -42,7 +42,7 @@ export function Stage({ hideControls, extraControls }: { hideControls: boolean; 
   const { t } = useTranslation()
   const { client, overlay, app } = useNeko()
   const actions = useActions()
-  const { admin, hosting, hosted, implicit, lockedControls, video, canHost } = useStore(
+  const { admin, hosting, hosted, implicit, lockedControls, privateMode, video, canHost } = useStore(
     client.store,
     useShallow((s) => ({
       admin: selectIsAdmin(s),
@@ -50,6 +50,7 @@ export function Stage({ hideControls, extraControls }: { hideControls: boolean; 
       hosted: s.control.host_id !== null,
       implicit: s.settings.implicit_hosting,
       lockedControls: s.settings.locked_controls,
+      privateMode: s.settings.private_mode,
       video: s.video,
       // the fork: who may not host (a view-only session) or watches over HLS gets no control request
       canHost: !!selectSession(s)?.profile.can_host && !client.receiveOnly,
@@ -72,6 +73,8 @@ export function Stage({ hideControls, extraControls }: { hideControls: boolean; 
   const touch = useTouch() // the fork: "force touch" counts too
 
   const controlLocked = lockedControls && !admin
+  // private mode: the server pauses the stream of users (not admins); say why the video stopped
+  const privateModeEnabled = privateMode && !admin
   const { playing, playable, muted, mutedByAutoplay } = video
   // usually the extra controls are only shown on a phone
   const extra = extraControls ? '' : 'phone:block hidden'
@@ -93,7 +96,14 @@ export function Stage({ hideControls, extraControls }: { hideControls: boolean; 
               <Emote key={id} id={id} type={type} />
             ))}
           </div>
-          {!playing && playable ? (
+          {privateModeEnabled ? (
+            <div
+              className="absolute inset-0 flex items-center justify-center bg-black/80 px-5 text-center"
+              data-testid="private-mode"
+            >
+              <span className="leading-7.5 uppercase">{t('private_mode')}</span>
+            </div>
+          ) : !playing && playable ? (
             <IconButton
               label={t('fork:dock.play')}
               className={overlayClasses}

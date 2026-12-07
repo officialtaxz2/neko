@@ -4,6 +4,7 @@
   "admin_loggedin": "관리자로 로그인했습니다",
   "you": "당신",
   "somebody": "누군가",
+  "private_mode": "비공개 모드가 켜져 있어 관리자만 방을 볼 수 있습니다",
   "side": {
     "settings": "설정"
   },
@@ -65,9 +66,19 @@
     "autoplay": "동영상 자동 재생",
     "ignore_emotes": "이모지 무시",
     "chat_sound": "채팅 소리 재생",
+    "chat_images": "채팅에서 이미지 표시",
     "links_in_app": "항상 앱에서 링크 열기",
     "keyboard_layout": "키보드 레이아웃",
-    "broadcast_title": "실시간 방송"
+    "broadcast_title": "실시간 방송",
+    "room_title": "방 설정",
+    "private_mode": "비공개 모드",
+    "private_mode_desc": "사용자는 영상과 소리를 받지 못하고 조작 권한도 가져올 수 없습니다. 관리자는 가능합니다.",
+    "control_protection": "조작 보호",
+    "control_protection_desc": "방에 관리자가 없는 동안 사용자의 조작이 잠깁니다.",
+    "implicit_hosting": "암묵적 조작",
+    "implicit_hosting_desc": "조작이 잠겨 있지 않으면 사용자가 화면을 클릭해 조작 권한을 가져옵니다.",
+    "merciful_reconnect": "관대한 재연결",
+    "merciful_reconnect_desc": "새 연결이 거부되지 않고 아직 연결된 세션을 대체합니다."
   },
   "connection": {
     "reconnecting": "다시 접속하는 중...",

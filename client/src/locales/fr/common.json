@@ -4,6 +4,7 @@
   "admin_loggedin": "Vous êtes connecté en tant qu'admin",
   "you": "Vous",
   "somebody": "Quelqu'un",
+  "private_mode": "Le mode privé est activé, seuls les admins peuvent voir la salle",
   "side": {
     "settings": "Paramètres"
   },
@@ -65,9 +66,19 @@
     "autoplay": "Lecture automatique de la vidéo",
     "ignore_emotes": "Ignorer les émoticônes",
     "chat_sound": "Son du chat",
+    "chat_images": "Afficher les images dans le chat",
     "links_in_app": "Toujours ouvrir les liens dans l'application",
     "keyboard_layout": "Disposition du clavier",
-    "broadcast_title": "Diffusion en direct"
+    "broadcast_title": "Diffusion en direct",
+    "room_title": "Paramètres de la salle",
+    "private_mode": "Mode privé",
+    "private_mode_desc": "Les utilisateurs ne reçoivent ni la vidéo ni le son et ne peuvent pas prendre le contrôle ; les admins, si.",
+    "control_protection": "Protection des contrôles",
+    "control_protection_desc": "Les contrôles sont verrouillés pour les utilisateurs tant qu'aucun admin n'est dans la salle.",
+    "implicit_hosting": "Contrôle implicite",
+    "implicit_hosting_desc": "Les utilisateurs prennent le contrôle en cliquant sur l'écran, sauf si les contrôles sont verrouillés.",
+    "merciful_reconnect": "Reconnexion tolérante",
+    "merciful_reconnect_desc": "Une nouvelle connexion remplace une session encore connectée au lieu d'être refusée."
   },
   "connection": {
     "reconnecting": "Reconnexion...",

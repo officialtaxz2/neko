@@ -4,6 +4,7 @@
   "admin_loggedin": "Anda masuk sebagai admin",
   "you": "Anda",
   "somebody": "Seseorang",
+  "private_mode": "Mode privat aktif, hanya admin yang dapat melihat ruangan",
   "side": {
     "settings": "Pengaturan"
   },
@@ -65,9 +66,19 @@
     "autoplay": "Putar Video Otomatis",
     "ignore_emotes": "Abaikan Emoticon",
     "chat_sound": "Nyalakan Bunyi Obrolan",
+    "chat_images": "Tampilkan Gambar di Obrolan",
     "links_in_app": "Selalu buka tautan di aplikasi",
     "keyboard_layout": "Tata Letak Papan Tik",
-    "broadcast_title": "Siaran Langsung"
+    "broadcast_title": "Siaran Langsung",
+    "room_title": "Pengaturan Ruangan",
+    "private_mode": "Mode Privat",
+    "private_mode_desc": "Pengguna tidak menerima video maupun audio dan tidak dapat mengambil kendali; admin tetap bisa.",
+    "control_protection": "Perlindungan Kendali",
+    "control_protection_desc": "Kendali dikunci untuk pengguna selama tidak ada admin di ruangan.",
+    "implicit_hosting": "Kendali Implisit",
+    "implicit_hosting_desc": "Pengguna mengambil kendali dengan mengeklik layar, kecuali kendali sedang dikunci.",
+    "merciful_reconnect": "Sambung Ulang Toleran",
+    "merciful_reconnect_desc": "Koneksi baru menggantikan sesi yang masih tersambung alih-alih ditolak."
   },
   "connection": {
     "reconnecting": "Menyambungkan ulang...",
