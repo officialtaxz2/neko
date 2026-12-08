@@ -201,9 +201,10 @@ func ChangeScreenSize(s types.ScreenSize) (types.ScreenSize, error) {
 	mu.Lock()
 	defer mu.Unlock()
 
-	// round width down to an even number: 4:2:0 encoders such as x264enc
-	// refuse odd widths, and the stream must survive any screen size
+	// round width and height down to even numbers: 4:2:0 encoders such as
+	// x264enc refuse odd sizes
 	s.Width = s.Width - (s.Width % 2)
+	s.Height = s.Height - (s.Height % 2)
 
 	// if rate is 0, set it to 60
 	if s.Rate == 0 {
