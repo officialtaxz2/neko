@@ -201,8 +201,9 @@ func ChangeScreenSize(s types.ScreenSize) (types.ScreenSize, error) {
 	mu.Lock()
 	defer mu.Unlock()
 
-	// round width to 8, because of Xorg
-	s.Width = s.Width - (s.Width % 8)
+	// round width down to an even number: 4:2:0 encoders such as x264enc
+	// refuse odd widths, and the stream must survive any screen size
+	s.Width = s.Width - (s.Width % 2)
 
 	// if rate is 0, set it to 60
 	if s.Rate == 0 {
@@ -215,7 +216,7 @@ func ChangeScreenSize(s types.ScreenSize) (types.ScreenSize, error) {
 	// if screen configuration already exists, just set it
 	status := C.XSetScreenConfiguration(c_width, c_height, c_rate)
 	if status != C.RRSetConfigSuccess {
-		// create new screen configuration
+		// create new screen configuration with the exact requested size
 		C.XCreateScreenMode(c_width, c_height, c_rate)
 
 		// screen configuration should exist now, set it
@@ -235,6 +236,32 @@ func ChangeScreenSize(s types.ScreenSize) (types.ScreenSize, error) {
 	}
 
 	return s, err
+}
+
+type screenModeInfo struct {
+	Width, Height                int
+	HSyncStart, HSyncEnd, HTotal int
+	VSyncStart, VSyncEnd, VTotal int
+	DotClock                     uint64
+}
+
+// newScreenModeInfo returns the mode XCreateScreenMode would create, without
+// adding it to the X server. Tests use it because they cannot call cgo directly.
+func newScreenModeInfo(width, height int, rate int16) screenModeInfo {
+	info := C.XCreateScreenModeInfo(C.int(width), C.int(height), C.short(rate))
+	defer C.XRRFreeModeInfo(info)
+
+	return screenModeInfo{
+		Width:      int(info.width),
+		Height:     int(info.height),
+		HSyncStart: int(info.hSyncStart),
+		HSyncEnd:   int(info.hSyncEnd),
+		HTotal:     int(info.hTotal),
+		VSyncStart: int(info.vSyncStart),
+		VSyncEnd:   int(info.vSyncEnd),
+		VTotal:     int(info.vTotal),
+		DotClock:   uint64(info.dotClock),
+	}
 }
 
 func GetScreenSize() types.ScreenSize {
