@@ -11,6 +11,7 @@
   "FullscreenAllowed": true,
   "PasswordManagerEnabled": false,
   "PromptForDownloadLocation": false,
+  "RestoreOnStartup": 1,
   "SyncDisabled": true,
   "VideoCaptureAllowed": true,
   "URLAllowlist": [

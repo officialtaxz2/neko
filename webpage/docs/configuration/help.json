@@ -262,6 +262,22 @@
   {
     "key": [
       "desktop",
+      "empty_program"
+    ],
+    "type": "string",
+    "description": "supervisord program stopped while the room is empty, usually the browser (e.g. brave)"
+  },
+  {
+    "key": [
+      "desktop",
+      "empty_timeout"
+    ],
+    "type": "duration",
+    "description": "stop desktop.empty_program once the room has been empty for this long and start it again when someone connects, 0 disables it"
+  },
+  {
+    "key": [
+      "desktop",
       "file_chooser_dialog"
     ],
     "type": "boolean",

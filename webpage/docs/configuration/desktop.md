@@ -52,6 +52,15 @@ Most of the time, only a single application is used in the minimal desktop envir
   'desktop.unminimize'
 ]} comments={false} />
 
+## Stop When Empty {#empty}
+
+A browser that nobody watches keeps playing its media, using CPU and bandwidth for nobody. With `empty_timeout` set, neko stops the supervisord program named in `empty_program` (usually the browser, e.g. `brave`) once no session has been connected for that long, and starts it again as soon as somebody connects. Starting takes a few seconds, and the browser opens with its startup pages, so set its `RestoreOnStartup` policy to `1` to get the last tabs back.
+
+<ConfigurationTab options={configOptions} filter={[
+  'desktop.empty_timeout',
+  'desktop.empty_program'
+]} comments={false} />
+
 ## Upload Drop {#upload_drop}
 
 The upload drop is a feature that allows the user to upload files to the application by dragging and dropping them into the application window. The files are then uploaded to the application and the application can process them.

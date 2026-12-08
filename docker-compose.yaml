@@ -28,6 +28,10 @@ services:
       NEKO_WEBRTC_ICELITE: "1"
       # Set this when clients cannot reach the server via its discovered address:
       # NEKO_WEBRTC_NAT1TO1: "${NEKO_WEBRTC_NAT1TO1}"
+      # Stop the browser once nobody has been connected for this long and start
+      # it again when somebody connects (0 = never). Its policy restores the tabs.
+      NEKO_DESKTOP_EMPTY_TIMEOUT: "${NEKO_EMPTY_TIMEOUT:-0}"
+      NEKO_DESKTOP_EMPTY_PROGRAM: "${NEKO_BROWSER:-brave}"
       NEKO_FILETRANSFER_ENABLED: "true"
       NEKO_FILETRANSFER_DIR: "/home/neko/Downloads"
       NEKO_FILETRANSFER_REFRESH_INTERVAL: "5s"

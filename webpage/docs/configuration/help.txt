@@ -25,6 +25,8 @@
       --capture.webcam.height int                     webcam stream height (default 720)
       --capture.webcam.width int                      webcam stream width (default 1280)
       --desktop.display string                        X display to use for desktop sharing
+      --desktop.empty_program string                  supervisord program stopped while the room is empty, usually the browser (e.g. brave)
+      --desktop.empty_timeout duration                stop desktop.empty_program once the room has been empty for this long and start it again when someone connects, 0 disables it
       --desktop.file_chooser_dialog                   whether to handle file chooser dialog externally
       --desktop.input.enabled                         whether custom xf86 input driver should be used to handle touchscreen (default true)
       --desktop.input.socket string                   socket path for custom xf86 input driver connection (default "/tmp/xf86-input-neko.sock")

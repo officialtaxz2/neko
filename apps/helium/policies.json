@@ -12,6 +12,7 @@
   "FullscreenAllowed": true,
   "PasswordManagerEnabled": false,
   "PromptForDownloadLocation": false,
+  "RestoreOnStartup": 1,
   "VideoCaptureAllowed": true,
   "URLAllowlist": [
     "file:///home/neko/Downloads"

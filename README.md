@@ -82,6 +82,7 @@ All settings live in `.env` (ignored by Git, mode `600`). The most important one
 | `NEKO_HTTP_BIND`, `NEKO_HTTP_PORT` | Where the web interface listens (default `127.0.0.1:8082`, for a reverse proxy on the same host). |
 | `NEKO_WEBRTC_EPR` | UDP port range for WebRTC (default `51000-51100`); open it in the firewall. |
 | `NEKO_DESKTOP_SCREEN` | Resolution and frame rate of the shared desktop (default `1920x1080@30`). |
+| `NEKO_EMPTY_TIMEOUT` | Stops the browser once nobody has been connected for this long (e.g. `15m`) and starts it on the next connect, which takes a few seconds; the last tabs come back. `0` (default) keeps it running. |
 | `NEKO_PROFILE_DIR`, `NEKO_DOWNLOADS_DIR` | Browser profile and downloads on the host (default `./files`, `./downloads`). |
 | `NEKO_POLICY_FILE` | Optional own policy file instead of `apps/<browser>/policies.json`. |
 | `NEKO_VIEW_ONLY_TOKEN` | Enables view-only links. Generate one with `docker compose -f docker-compose.validation.yaml run --rm token-generator`; empty disables them. |
