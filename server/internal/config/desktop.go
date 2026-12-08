@@ -4,6 +4,7 @@ import (
 	"os"
 	"regexp"
 	"strconv"
+	"time"
 
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
@@ -23,6 +24,9 @@ type Desktop struct {
 	Unminimize        bool
 	UploadDrop        bool
 	FileChooserDialog bool
+
+	EmptyTimeout time.Duration
+	EmptyProgram string
 }
 
 func (Desktop) Init(cmd *cobra.Command) error {
@@ -58,6 +62,16 @@ func (Desktop) Init(cmd *cobra.Command) error {
 
 	cmd.PersistentFlags().Bool("desktop.file_chooser_dialog", false, "whether to handle file chooser dialog externally")
 	if err := viper.BindPFlag("desktop.file_chooser_dialog", cmd.PersistentFlags().Lookup("desktop.file_chooser_dialog")); err != nil {
+		return err
+	}
+
+	cmd.PersistentFlags().Duration("desktop.empty_timeout", 0, "stop desktop.empty_program once the room has been empty for this long and start it again when someone connects, 0 disables it")
+	if err := viper.BindPFlag("desktop.empty_timeout", cmd.PersistentFlags().Lookup("desktop.empty_timeout")); err != nil {
+		return err
+	}
+
+	cmd.PersistentFlags().String("desktop.empty_program", "", "supervisord program stopped while the room is empty, usually the browser (e.g. brave)")
+	if err := viper.BindPFlag("desktop.empty_program", cmd.PersistentFlags().Lookup("desktop.empty_program")); err != nil {
 		return err
 	}
 
@@ -107,6 +121,13 @@ func (s *Desktop) Set() {
 	s.Unminimize = viper.GetBool("desktop.unminimize")
 	s.UploadDrop = viper.GetBool("desktop.upload_drop")
 	s.FileChooserDialog = viper.GetBool("desktop.file_chooser_dialog")
+
+	s.EmptyTimeout = viper.GetDuration("desktop.empty_timeout")
+	s.EmptyProgram = viper.GetString("desktop.empty_program")
+	if s.EmptyTimeout > 0 && !regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.:-]*$`).MatchString(s.EmptyProgram) {
+		log.Warn().Str("empty_program", s.EmptyProgram).Msg("desktop.empty_timeout needs a valid supervisord program name in desktop.empty_program, nothing will be stopped")
+		s.EmptyTimeout = 0
+	}
 }
 
 func (s *Desktop) SetV2() {

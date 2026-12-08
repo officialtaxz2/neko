@@ -158,6 +158,7 @@ func (c *serve) Start(cmd *cobra.Command) {
 		&c.configs.Desktop,
 	)
 	c.managers.desktop.Start()
+	c.managers.desktop.StopProgramWhenEmpty(c.managers.session)
 
 	c.managers.capture = capture.New(
 		c.managers.desktop,
