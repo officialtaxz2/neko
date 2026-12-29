@@ -7,9 +7,11 @@ CADDYFILE="${CADDYFILE:-/etc/caddy/Caddyfile}"
 CADDY_EXAMPLE=deploy/caddy-hls.example
 DNS_ELSEWHERE=0    # the domain does not lead to this server (yet)
 LOCAL_CADDY=0      # Caddy runs on this host with $CADDYFILE
-CADDY_CHANGE=none  # none | reload (file is right already) | write
-CADDY_OLD=""       # $CADDYFILE as it was when the change was confirmed
-CADDY_NEW=""       # what to write instead
+CADDY_CHANGE=none  # none | reload (everything is right already) | write
+CADDY_FILES=()     # $CADDYFILE and the files its top-level imports lead to
+declare -A CADDY_OLD=() # their content when the change was confirmed
+declare -A CADDY_NEW=() # what to write instead; empty: delete the file
+CADDY_CREATED=""   # the one of them that does not exist yet
 
 as_root() { if [[ "$EUID" == 0 ]]; then "$@"; else sudo "$@"; fi; }
 
@@ -148,7 +150,7 @@ configure_questions() {
 # Caddyfile
 
 # Top-level blocks of a Caddyfile, one per line:
-#   first line|last line|global, site or snippet|addresses|upstream ports|has log|
+#   first line|last line|global, site, snippet or import|addresses|upstream ports|has log|
 #   first line of the comment directly above, or first line
 # Ports are those of reverse_proxy on this host; "other" stands for any other
 # upstream. Fails on a layout it does not understand.
@@ -181,7 +183,7 @@ caddy_blocks() {
           t = T[i]; gsub(/,/, " ", t); addr = addr (addr == "" ? "" : " ") t
         }
         if (T[n] == "{") { depth = 1; kind = addr == "" ? "global" : (addr ~ /^&?\(/ ? "snippet" : "site") }
-        else if (T[1] == "import" && addr ~ /^import /) addr = ""
+        else if (T[1] == "import" && addr ~ /^import /) { printf "%d|%d|import|%s||0|%d\n", NR, NR, T[2], NR; addr = "" }
         else if (T[n] !~ /,$/) fail()
         return
       }
@@ -233,60 +235,75 @@ caddy_site() {
 # The global options of the example without the braces around them.
 caddy_log_filter() { sed -n '/^{$/,/^}$/p' "$CADDY_EXAMPLE" | sed '1d;$d'; }
 
-# Works out the new Caddyfile, asks about every existing entry it would touch
-# and shows the difference. Writes nothing yet.
-caddy_plan() {
-  local blocks tcp_ports hls=0 start end kind addrs ports haslog lead text reason
-  local address port live first_line="" last_line="" own_ok=0 global_line="" global_ok=0 message
-  local -a drop=()
-  local filter="" site="" check
+# Files on disk that a top-level import of the Caddyfile leads to.
+caddy_import_files() {
+  local pattern="$1"
+  [[ "$pattern" == /* ]] || pattern="$(dirname "$CADDYFILE")/$pattern"
+  # shellcheck disable=SC2016
+  as_root bash -c 'IFS=; shopt -s nullglob; for f in $1; do [[ ! -f $f ]] || printf "%s\n" "$f"; done' _ "$pattern"
+}
 
-  CADDY_UPSTREAM="127.0.0.1:$HTTP_PORT"
-  case "$HTTP_BIND" in 127.0.0.1 | localhost | 0.0.0.0) ;; *) CADDY_UPSTREAM="$HTTP_BIND:$HTTP_PORT" ;; esac
-  has_file docker-compose.hls.yaml && hls=1
-
-  if [[ "$LOCAL_CADDY" == 0 ]]; then
-    warn "No Caddy with $CADDYFILE on this host, so the reverse proxy stays as it is."
-    warn "Caddy (https://caddyserver.com/docs/install) needs this entry; see also $CADDY_EXAMPLE:"
-    caddy_site
+# Goes through the entries of one file and asks about each one that has to
+# change; the result is in CADDY_NEW. Shares its variables with caddy_plan.
+caddy_review() {
+  local file="$1" old="${CADDY_OLD[$1]}" blocks start end kind addrs ports lead text address port
+  local reason live haslog drop="" first="" last="" global_line="" filter="" new kept=""
+  if ! blocks="$(caddy_blocks "$old")"; then
+    warn "$file has a layout this script does not understand, so it stays as it is."
     return 0
   fi
-
-  CADDY_OLD="$(as_root cat "$CADDYFILE")"
-  if ! blocks="$(caddy_blocks "$CADDY_OLD")"; then
-    warn "$CADDYFILE has a layout this script does not understand, so it stays as it is. It needs this entry:"
-    caddy_site
-    return 0
-  fi
-  tcp_ports="$(listening_ports t)"
 
   # fd 3, because the questions read from the terminal
   while IFS='|' read -r -u 3 start end kind addrs ports haslog lead; do
     [[ -n "$start" ]] || continue
-    text="$(sed -n "${start},${end}p" <<< "$CADDY_OLD")"
-    if [[ "$kind" == global ]]; then
+    text="$(sed -n "${start},${end}p" <<< "$old")"
+    if [[ "$kind" == global && "$file" == "$CADDYFILE" ]]; then
       global_line="$start"
-      [[ "$text" == *api/media/hls* ]] && global_ok=1
-      [[ "$global_ok" == 0 && "$haslog" == 1 ]] && global_ok=2
-      continue
+      if [[ "$text" == *api/media/hls* ]]; then
+        global_ok=1
+        # An earlier example did this, for every site that uses this log.
+        if [[ "$text" == *"request>headers delete"* && "$text" == *"resp_headers delete"* ]]; then
+          echo
+          log "The log filter for HLS addresses also drops the request and response headers of every other site from Caddy's log."
+          log "That is not needed, because Caddy hides cookies and passwords itself."
+          if confirm "Keep the headers in the log again?"; then
+            drop+=" $(awk -v s="$start" -v e="$end" 'NR >= s && NR <= e && $1 ~ /^(request>headers|resp_headers)$/ && $2 == "delete" { print NR "-" NR }' <<< "$old" | paste -sd' ' -)"
+          fi
+        fi
+      elif [[ "$haslog" == 1 ]]; then
+        global_ok=2
+      fi
     fi
     [[ "$kind" == site ]] || continue
 
     for address in $addrs; do
       address="${address,,}"; address="${address#https://}"; address="${address%/}"; address="${address%:443}"
       [[ "$address" == "${DOMAIN%:443}" ]] || continue
-      if [[ "$ports" == "$HTTP_PORT" ]] \
-        && { [[ "$hls" == 0 ]] || [[ "$text" == *"header_up -Forwarded"* && "$text" == *"compression off"* ]]; }; then
-        own_ok=1
-      else
+      if [[ "$own_done" == 1 ]]; then
         echo
-        log "Caddy already has an entry for $DOMAIN that does not match this setup:"
+        log "$file has a second entry for $DOMAIN; Caddy accepts only one:"
+        sed -n "${lead},${end}p" <<< "$old"
+        if confirm "Delete it?"; then drop+=" $lead-$end"; fi
+        continue 2
+      fi
+      own_done=1; kept="$text"
+      if [[ "$ports" != "$HTTP_PORT" ]] \
+        || { [[ "$hls" == 1 ]] && ! [[ "$text" == *"header_up -Forwarded"* && "$text" == *"compression off"* ]]; }; then
+        echo
+        log "$file already has an entry for $DOMAIN that does not match this setup:"
         printf '%s\n' "$text"
-        if confirm "Replace it with the entry for port $HTTP_PORT?"; then
-          first_line="$start"; last_line="$end"
-        else
-          own_ok=1
+        if ! confirm "Replace it with the entry for port $HTTP_PORT?"; then
           warn "Kept it; $DOMAIN may not reach this Neko correctly."
+          continue 2
+        fi
+        first="$start"; last="$end"; kept="$(caddy_site)"
+      fi
+      if [[ "$file" == "$CADDYFILE" && -n "$site_file" ]]; then
+        echo
+        log "$DOMAIN is in $CADDYFILE itself, which has a folder for one file per site."
+        if confirm "Move the entry to $site_file?"; then
+          drop+=" $lead-$end"; first=""; last=""
+          own_done=0; site="$kept"
         fi
       fi
       continue 2
@@ -306,59 +323,156 @@ caddy_plan() {
     done
     [[ -n "$reason" && "$live" == 0 ]] || continue
     echo
-    log "Possibly outdated Caddy entry, $reason:"
-    sed -n "${lead},${end}p" <<< "$CADDY_OLD"
-    if confirm "Delete it?"; then drop+=("$lead-$end"); fi
+    log "Possibly outdated entry in $file, $reason:"
+    sed -n "${lead},${end}p" <<< "$old"
+    if confirm "Delete it?"; then drop+=" $lead-$end"; fi
   done 3<<< "$blocks"
 
-  [[ "$own_ok" == 1 ]] || site="$(caddy_site)"
   # HLS addresses carry a session id and must not end up in Caddy's log.
-  if [[ "$hls" == 1 && "$global_ok" == 0 ]]; then
-    filter="$(caddy_log_filter)"
-    [[ -n "$global_line" ]] || filter="{"$'\n'"$filter"$'\n'"}"$'\n'
-  elif [[ "$hls" == 1 && "$global_ok" == 2 ]]; then
-    warn "$CADDYFILE has its own global log setting without the filter for HLS addresses; see $CADDY_EXAMPLE."
+  if [[ "$file" == "$CADDYFILE" && "$hls" == 1 ]]; then
+    if [[ "$global_ok" == 0 ]]; then
+      filter="$(caddy_log_filter)"
+    elif [[ "$global_ok" == 2 ]]; then
+      warn "$CADDYFILE has its own global log setting without the filter for HLS addresses; see $CADDY_EXAMPLE."
+    fi
   fi
 
-  CADDY_NEW="$(SITE="$site" FILTER="$filter" awk -v drops="${drop[*]}" -v global="$global_line" \
-    -v first="$first_line" -v last="$last_line" '
+  new="$(SITE="$kept" FILTER="$filter" awk -v drops="$drop" -v global="$global_line" -v first="$first" -v last="$last" '
     BEGIN {
       n = split(drops, d, " ")
-      for (i = 1; i <= n; i++) { split(d[i], r, "-"); for (l = r[1]; l <= r[2]; l++) gone[l] = 1; after[r[2] + 1] = 1 }
-      if (ENVIRON["FILTER"] != "" && global == "") print ENVIRON["FILTER"]
+      for (i = 1; i <= n; i++) {
+        split(d[i], r, "-")
+        for (l = r[1]; l <= r[2]; l++) gone[l] = 1
+        after[r[2] + 1] = 1
+      }
     }
     NR in gone { next }
     (NR in after) && $0 == "" { next }
     first != "" && NR == first + 0 { print ENVIRON["SITE"] }
     first != "" && NR >= first + 0 && NR <= last + 0 { next }
-    { print; blank = $0 == "" }
+    { print }
     global != "" && NR == global + 0 && ENVIRON["FILTER"] != "" { print ENVIRON["FILTER"] }
-    END { if (ENVIRON["SITE"] != "" && first == "") print (blank ? "" : "\n") ENVIRON["SITE"] }
-  ' <<< "$CADDY_OLD")"
+  ' <<< "$old")"
+  [[ -z "$filter" || -n "$global_line" ]] || new="{"$'\n'"$filter"$'\n'"}"$'\n\n'"$new"
+  # Nothing but comments left: the file goes with its last entry.
+  if [[ -n "$drop" && "$file" != "$CADDYFILE" ]] && ! grep -qE '^[[:space:]]*[^#[:space:]]' <<< "$new"; then
+    new=""
+  fi
+  CADDY_NEW[$file]="$new"
+}
 
-  if [[ "$CADDY_NEW" == "$CADDY_OLD" ]]; then
+# Lets Caddy read the planned files before anything is written. They lie next
+# to the originals, because imports are relative to the file. `adapt` instead
+# of `validate`: the latter opens log files as root, which the caddy user could
+# not write to afterwards.
+caddy_check() {
+  local file copy main row kind pattern listed message result=0
+  local -A copies=()
+  local -a lines
+  for file in "${CADDY_FILES[@]:1}"; do
+    [[ -n "${CADDY_NEW[$file]}" && "${CADDY_NEW[$file]}" != "${CADDY_OLD[$file]}" ]] || continue
+    copies[$file]="$(as_root mktemp "$(dirname "$file")/.neko-setup.XXXXXX")"
+    as_root tee "${copies[$file]}" <<< "${CADDY_NEW[$file]}" >/dev/null
+  done
+  # Name each imported file, so that Caddy reads the copies.
+  mapfile -t lines <<< "${CADDY_NEW[$CADDYFILE]}"
+  while IFS='|' read -r row _ kind pattern _; do
+    [[ "$kind" == import ]] || continue
+    listed="$(caddy_import_files "$pattern")"
+    [[ -z "$CADDY_CREATED" || "$pattern" != "$site_pattern" ]] || listed+=$'\n'"$CADDY_CREATED"
+    [[ -n "$listed" ]] || continue
+    lines[row - 1]=""
+    while IFS= read -r file; do
+      if [[ -n "$file" && -n "${CADDY_NEW[$file]}" ]]; then
+        lines[row - 1]+="import \"${copies[$file]:-$file}\""$'\n'
+      fi
+    done <<< "$listed"
+  done <<< "$(caddy_blocks "${CADDY_NEW[$CADDYFILE]}")"
+  main="$(as_root mktemp "$(dirname "$CADDYFILE")/.neko-setup.XXXXXX")"
+  printf '%s\n' "${lines[@]}" | as_root tee "$main" >/dev/null
+  message="$(as_root caddy adapt --config "$main" --adapter caddyfile 2>&1 >/dev/null)" || result=1
+  as_root rm -f "$main" "${copies[@]}"
+  [[ "$result" == 0 ]] && return 0
+  message="${message//$main/$CADDYFILE}"
+  for copy in "${!copies[@]}"; do message="${message//${copies[$copy]}/$copy}"; done
+  die "Caddy rejects the new configuration, so nothing was changed there:
+    $message"
+}
+
+# Works out the new Caddy files, asks about every existing entry they would
+# touch and shows the difference. Writes nothing yet.
+caddy_plan() {
+  local tcp_ports blocks kind pattern file hls=0 changed=0
+  local own_done=0 global_ok=0 site="" site_file="" site_pattern="" # see caddy_review
+
+  CADDY_UPSTREAM="127.0.0.1:$HTTP_PORT"
+  case "$HTTP_BIND" in 127.0.0.1 | localhost | 0.0.0.0) ;; *) CADDY_UPSTREAM="$HTTP_BIND:$HTTP_PORT" ;; esac
+  if has_file docker-compose.hls.yaml; then hls=1; fi
+
+  if [[ "$LOCAL_CADDY" == 0 ]]; then
+    warn "No Caddy with $CADDYFILE on this host, so the reverse proxy stays as it is."
+    warn "Caddy (https://caddyserver.com/docs/install) needs this entry; see also $CADDY_EXAMPLE:"
+    caddy_site
+    return 0
+  fi
+
+  CADDY_FILES=("$CADDYFILE")
+  CADDY_OLD[$CADDYFILE]="$(as_root cat "$CADDYFILE")"
+  if ! blocks="$(caddy_blocks "${CADDY_OLD[$CADDYFILE]}")"; then
+    warn "$CADDYFILE has a layout this script does not understand, so it stays as it is. It needs this entry:"
+    caddy_site
+    return 0
+  fi
+  tcp_ports="$(listening_ports t)"
+
+  while IFS='|' read -r _ _ kind pattern _; do
+    [[ "$kind" == import ]] || continue
+    while IFS= read -r file; do
+      [[ -n "$file" && -z "${CADDY_OLD[$file]+x}" ]] || continue
+      CADDY_FILES+=("$file")
+      CADDY_OLD[$file]="$(as_root cat "$file")"
+      CADDY_NEW[$file]="${CADDY_OLD[$file]}"
+    done <<< "$(caddy_import_files "$pattern")"
+    # `import sites/*.caddy`: this server keeps one file per site.
+    if [[ -z "$site_file" && "$pattern" =~ ^([^][*?{]*/)?\*(\.[A-Za-z0-9._-]+)$ ]]; then
+      file="${BASH_REMATCH[1]}${DOMAIN%:*}${BASH_REMATCH[2]}"
+      [[ "$file" == /* ]] || file="$(dirname "$CADDYFILE")/$file"
+      if as_root test -d "$(dirname "$file")"; then site_file="$file"; site_pattern="$pattern"; fi
+    fi
+  done <<< "$blocks"
+
+  for file in "${CADDY_FILES[@]:1}" "$CADDYFILE"; do caddy_review "$file"; done
+
+  if [[ "$own_done" == 0 ]]; then
+    site="${site:-$(caddy_site)}"
+    file="${site_file:-$CADDYFILE}"
+    if [[ -z "${CADDY_OLD[$file]+x}" ]]; then
+      CADDY_FILES+=("$file")
+      CADDY_OLD[$file]=""; CADDY_NEW[$file]=""; CADDY_CREATED="$file"
+    fi
+    CADDY_NEW[$file]+="${CADDY_NEW[$file]:+$'\n\n'}$site"
+  fi
+
+  for file in "${CADDY_FILES[@]}"; do
+    [[ "${CADDY_NEW[$file]}" == "${CADDY_OLD[$file]}" ]] || changed=1
+  done
+  if [[ "$changed" == 0 ]]; then
     CADDY_CHANGE=reload
     log "$CADDYFILE needs no change."
     return 0
   fi
+  caddy_check
 
-  # Next to the original, because imports are relative to the file. `adapt`
-  # instead of `validate`: the latter opens log files as root, which the caddy
-  # user could not write to afterwards.
-  check="$(as_root mktemp "$(dirname "$CADDYFILE")/.Caddyfile.setup.XXXXXX")"
-  as_root tee "$check" <<< "$CADDY_NEW" >/dev/null
-  if ! message="$(as_root caddy adapt --config "$check" --adapter caddyfile 2>&1 >/dev/null)"; then
-    as_root rm -f "$check"
-    die "Caddy rejects the new configuration, so $CADDYFILE was not touched:
-    ${message//$check/$CADDYFILE}
-    If it calls the site ambiguous, $DOMAIN is also defined in an imported file."
-  fi
-  as_root rm -f "$check"
-
-  echo
-  log "Planned change to $CADDYFILE:"
-  diff -u <(printf '%s\n' "$CADDY_OLD") <(printf '%s\n' "$CADDY_NEW") | tail -n +3 || true
-  if confirm "Apply it once Neko has started? A backup is kept."; then
+  for file in "${CADDY_FILES[@]}"; do
+    [[ "${CADDY_NEW[$file]}" != "${CADDY_OLD[$file]}" ]] || continue
+    echo
+    if [[ "$file" == "$CADDY_CREATED" ]]; then log "New file $file:"
+    elif [[ -z "${CADDY_NEW[$file]}" ]]; then log "File to delete, $file:"
+    else log "Planned change to $file:"; fi
+    diff -u <(printf '%s' "${CADDY_OLD[$file]:+${CADDY_OLD[$file]}$'\n'}") \
+      <(printf '%s' "${CADDY_NEW[$file]:+${CADDY_NEW[$file]}$'\n'}") | tail -n +3 || true
+  done
+  if confirm "Apply this once Neko has started? Backups are kept."; then
     CADDY_CHANGE="write"
   else
     warn "Caddy stays as it is."
@@ -373,25 +487,59 @@ caddy_reload() {
   fi
 }
 
+caddy_restore() {
+  local file
+  for file in "${CADDY_FILES[@]}"; do
+    if [[ "$file" == "$CADDY_CREATED" ]]; then
+      as_root rm -f "$file"
+    elif [[ "${CADDY_NEW[$file]}" != "${CADDY_OLD[$file]}" ]]; then
+      # the backup also brings back owner and mode of a deleted file
+      as_root cp -p "$1/$(basename "$file")$2" "$file"
+    fi
+  done
+}
+
 caddy_apply() {
-  local backup
+  local file dir suffix failed=0
   [[ "$CADDY_CHANGE" != none ]] || return 0
   if [[ "$CADDY_CHANGE" == reload ]]; then
     caddy_reload || die "Caddy could not load $CADDYFILE; see 'journalctl -u caddy'."
     log "Reloaded Caddy"
     return 0
   fi
-  [[ "$(as_root cat "$CADDYFILE")" == "$CADDY_OLD" ]] \
-    || die "$CADDYFILE was changed in the meantime and was not touched; run 'bash setup.sh --configure --no-build' again."
-  backup="$CADDYFILE.bak-$(date +%Y%m%d-%H%M%S)"
-  as_root cp -p "$CADDYFILE" "$backup"
-  as_root tee "$CADDYFILE" <<< "$CADDY_NEW" >/dev/null
-  if ! caddy_reload; then
-    as_root tee "$CADDYFILE" <<< "$CADDY_OLD" >/dev/null
+
+  for file in "${CADDY_FILES[@]}"; do
+    if [[ "$file" == "$CADDY_CREATED" ]]; then
+      ! as_root test -e "$file"
+    else
+      [[ "$(as_root cat "$file")" == "${CADDY_OLD[$file]}" ]]
+    fi || die "$file was changed in the meantime, so Caddy was not touched; run 'bash setup.sh --configure --no-build' again."
+  done
+  # All backups next to the Caddyfile: a copy in the sites folder could be
+  # picked up by the import.
+  dir="$(dirname "$CADDYFILE")"
+  suffix=".bak-$(date +%Y%m%d-%H%M%S)"
+  for file in "${CADDY_FILES[@]}"; do
+    [[ "$file" != "$CADDY_CREATED" && "${CADDY_NEW[$file]}" != "${CADDY_OLD[$file]}" ]] || continue
+    as_root cp -p "$file" "$dir/$(basename "$file")$suffix"
+  done
+
+  for file in "${CADDY_FILES[@]}"; do
+    [[ "${CADDY_NEW[$file]}" != "${CADDY_OLD[$file]}" ]] || continue
+    if [[ -z "${CADDY_NEW[$file]}" ]]; then
+      as_root rm -f "$file"
+    else
+      # a new file gets owner and mode of the Caddyfile, so Caddy can read it
+      { [[ "$file" != "$CADDY_CREATED" ]] || as_root cp -p "$CADDYFILE" "$file"; } \
+        && as_root tee "$file" <<< "${CADDY_NEW[$file]}" >/dev/null
+    fi || { failed=1; break; }
+  done
+  if [[ "$failed" == 1 ]] || ! caddy_reload; then
+    caddy_restore "$dir" "$suffix"
     caddy_reload || true
-    die "Caddy could not load the new configuration; the previous $CADDYFILE is back. See 'journalctl -u caddy'."
+    die "Caddy could not load the new configuration; the previous files are back. See 'journalctl -u caddy'."
   fi
-  log "Updated $CADDYFILE and reloaded Caddy (backup: $backup)"
+  log "Updated the Caddy configuration and reloaded Caddy (backups: $dir/*$suffix)"
 }
 
 # The way a visitor takes: DNS, certificate, reverse proxy, Neko.

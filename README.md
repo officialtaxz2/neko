@@ -74,8 +74,9 @@ It asks for the public domain, the local HTTP port, the UDP range and, if `docke
 If Caddy runs on the same host, it then compares `/etc/caddy/Caddyfile` (`CADDYFILE=...` for another path) with [`deploy/caddy-hls.example`](deploy/caddy-hls.example):
 
 - A missing entry for the domain is added; one that does not match is replaced only if you confirm it.
+- If the Caddyfile imports a folder such as `sites/*.caddy` (as [HostDeck](https://github.com/officialtaxz2/HostDeck) sets it up), Neko gets its own file there, `sites/<domain>.caddy`. An entry in the Caddyfile itself moves there if you confirm it.
 - Entries that lead to this Neko under another domain, or to a local port nobody listens on, are shown one by one and deleted only if you confirm it. All others stay.
-- You see the whole difference before it is applied. A backup stays next to the file, and if Caddy cannot load the result, the previous file comes back.
+- You see the whole difference before it is applied. Backups stay next to the Caddyfile, and if Caddy cannot load the result, the previous files come back.
 
 At the end it checks `https://<domain>` and the HLS endpoints through Caddy. It does not install Caddy or change DNS and firewall. With several instances, run it in each checkout.
 

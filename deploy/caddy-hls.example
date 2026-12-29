@@ -7,8 +7,6 @@
             fields {
                 request>uri regexp "^(/[^?]*)?/api/media/hls.*$" "/api/media/hls/:redacted"
                 uri regexp "^(/[^?]*)?/api/media/hls.*$" "/api/media/hls/:redacted"
-                request>headers delete
-                resp_headers delete
             }
             wrap json
         }
