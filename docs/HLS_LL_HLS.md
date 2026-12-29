@@ -59,8 +59,8 @@ off, remove `docker-compose.hls.yaml` from `COMPOSE_FILE`, run `docker compose d
 ## Reverse proxy
 
 Caddy streams responses and has no read or write timeout by default, so the seven-second blocking
-reloads pass unchanged; HTTP/2, which LL-HLS needs, is on by default for HTTPS sites. In the Neko site's
-`reverse_proxy` (see `deploy/caddy-hls.example`; `bash setup.sh --configure` puts it into the Caddyfile):
+reloads pass unchanged; HTTP/2, which LL-HLS needs, is on by default for HTTPS sites.
+`bash setup.sh --configure` writes the entry from `deploy/caddy-hls.example`. In its `reverse_proxy`:
 
 - `header_up -Forwarded`: Neko rejects a request that carries both `Forwarded` and `X-Forwarded-*`.
 - `transport http { compression off }`: MP4 objects must stay uncompressed; the browser's own gzip
@@ -68,7 +68,8 @@ reloads pass unchanged; HTTP/2, which LL-HLS needs, is on by default for HTTPS s
 - No response buffering, no caching and no CORS on `/api/media/hls/*`, and no `handle_path` that strips a
   prefix, because that breaks the cookie path.
 - Logs must not contain lease paths: the example's global log filter rewrites them to
-  `/api/media/hls/:redacted` and drops request and response headers, also in Caddy's runtime log.
+  `/api/media/hls/:redacted`, also in Caddy's runtime log. It changes nothing else for other sites on the
+  same Caddy; cookies and `Authorization` are hidden by Caddy itself.
 
 `deploy/check-ll-hls.sh` checks read-only on the server: advertised modes, HTTP/2, viewer RTT (LL-HLS
 needs a p95 RTT of at most 333 ms for one-second parts) and, while an LL-HLS stream plays, held reloads and
