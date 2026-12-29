@@ -32,10 +32,12 @@ You need Docker with Compose v2 and a reverse proxy with HTTPS in front of Neko 
 ```bash
 git clone https://github.com/officialtaxz2/neko.git /opt/docker/neko
 cd /opt/docker/neko
-bash setup.sh
+bash setup.sh --configure
 ```
 
-Every update is the same command:
+`--configure` asks for the domain and ports and sets up Caddy, see [below](#domain-ports-and-caddy). With another reverse proxy, fill in `.env` yourself and run `bash setup.sh`.
+
+Every update:
 
 ```bash
 git pull && bash setup.sh
@@ -43,7 +45,7 @@ git pull && bash setup.sh
 
 `setup.sh` is idempotent. On each run it:
 
-1. creates `.env` from `.env.example` on first run and prints the two generated passwords once; later runs only add new keys and never change existing values,
+1. creates `.env` from `.env.example` on first run and prints the two generated passwords once; later runs only add new keys and never change existing values (except with `--configure`),
 2. prepares the profile and download directories,
 3. builds the base and browser images with the Docker cache,
 4. checks the Compose configuration, starts it and waits for the health check,
@@ -51,12 +53,31 @@ git pull && bash setup.sh
 
 | Option | Effect |
 | --- | --- |
+| `--configure` | Asks for domain, ports and server address first and sets up Caddy. |
 | `--check` | Runs the server and client tests in containers first (a few minutes) and stops before building if they fail. Use it after a pull that changed `server/` or `client/`. |
 | `--no-cache` | Rebuilds without the Docker cache. This also installs the newest browser release. |
 | `--no-build` | Skips the build and recreates the containers, so a changed policy file, `.env` value or other mounted file takes effect. The stream restarts briefly. |
 | `--rollback` | Starts the previous build again without touching `.env`. The next run without it returns to the newest build. |
 
 A plain `docker compose up -d` keeps a running container as it is, including the old policy file. Use `bash setup.sh --no-build` instead.
+
+### Domain, ports and Caddy
+
+For the first setup, after a move to another server or to check an existing one:
+
+```bash
+bash setup.sh --configure             # add --no-build if the image is built already
+```
+
+It asks for the public domain, the local HTTP port, the UDP range and, if `docker-compose.yaml` passes it on, `NEKO_WEBRTC_NAT1TO1`. Enter keeps the current value. It warns when the domain does not point to this server and rejects ports that something else uses. The answers go to `.env`, together with the trusted proxy address for HLS.
+
+If Caddy runs on the same host, it then compares `/etc/caddy/Caddyfile` (`CADDYFILE=...` for another path) with [`deploy/caddy-hls.example`](deploy/caddy-hls.example):
+
+- A missing entry for the domain is added; one that does not match is replaced only if you confirm it.
+- Entries that lead to this Neko under another domain, or to a local port nobody listens on, are shown one by one and deleted only if you confirm it. All others stay.
+- You see the whole difference before it is applied. A backup stays next to the file, and if Caddy cannot load the result, the previous file comes back.
+
+At the end it checks `https://<domain>` and the HLS endpoints through Caddy. It does not install Caddy or change DNS and firewall. With several instances, run it in each checkout.
 
 <details>
 <summary>Manual steps without <code>setup.sh</code></summary>
@@ -102,7 +123,7 @@ Because the list is in `.env`, plain `docker compose` commands (for example `doc
 HLS additionally needs:
 
 - `NEKO_MEDIA_HLS_ALLOWED_ORIGINS`: the exact public `https://` origin.
-- `NEKO_MEDIA_HLS_TRUSTED_PROXIES`: the reverse proxy's address as Neko sees it. For a proxy on the same host that is the Docker network gateway; `setup.sh` stops when either value is missing and suggests it.
+- `NEKO_MEDIA_HLS_TRUSTED_PROXIES`: the reverse proxy's address as Neko sees it. For a proxy on the same host that is the Docker network gateway; `setup.sh --configure` sets both when Caddy runs on the same host; `setup.sh` stops when either is missing.
 - `NEKO_MEDIA_HLS_MODES`: `hls ll-hls` (default) or only `hls`. Conventional HLS runs about 20 seconds behind, LL-HLS about 3 to 5 seconds and needs HTTP/2 at the proxy (`deploy/check-ll-hls.sh` checks it).
 
 If the running container uses overlays that `COMPOSE_FILE` no longer lists, `setup.sh` stops before building and prints the line to add. Reverse proxy setup: [`docs/HLS_LL_HLS.md`](docs/HLS_LL_HLS.md#reverse-proxy).
@@ -137,7 +158,7 @@ client/    React + TypeScript/Vite client (upstream), the fork's design in clien
 server/    Go server and plugins
 apps/      browser and application images (apps/brave, apps/helium, ...)
 runtime/   base runtime image
-deploy/    adaptive-quality config, HLS proxy and check helpers
+deploy/    adaptive-quality config, setup questions, HLS proxy and check helpers
 docs/      the fork's architecture, media and sync notes
 webpage/   upstream's documentation site
 setup.sh   install, update and rollback
