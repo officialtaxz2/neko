@@ -60,7 +60,7 @@ off, remove `docker-compose.hls.yaml` from `COMPOSE_FILE`, run `docker compose d
 
 Caddy streams responses and has no read or write timeout by default, so the seven-second blocking
 reloads pass unchanged; HTTP/2, which LL-HLS needs, is on by default for HTTPS sites. In the Neko site's
-`reverse_proxy` (see `deploy/caddy-hls.example`):
+`reverse_proxy` (see `deploy/caddy-hls.example`; `bash setup.sh --configure` puts it into the Caddyfile):
 
 - `header_up -Forwarded`: Neko rejects a request that carries both `Forwarded` and `X-Forwarded-*`.
 - `transport http { compression off }`: MP4 objects must stay uncompressed; the browser's own gzip

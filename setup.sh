@@ -5,8 +5,9 @@
 #
 # First installation:   git clone ... && cd neko && bash setup.sh
 # Every update:         git pull && bash setup.sh
+# New domain or server: bash setup.sh --configure
 #
-# The script is idempotent: it never overwrites existing values in .env,
+# The script is idempotent: without --configure it never overwrites existing values in .env,
 # only adds keys that are new in .env.example and generates passwords that
 # are still empty. One-time migrations of old defaults are logged and marked
 # in .env, so a later deliberate change is kept. Images are rebuilt with the Docker cache, so an unchanged
@@ -23,12 +24,18 @@ RECREATE=0
 DO_CHECK=0
 NO_CACHE=""
 ROLLBACK=0
+CONFIGURE=0
 
 usage() {
   cat <<EOF
 Usage: bash setup.sh [options]
 
 Options:
+  --configure   Ask for domain, ports and server address, save them to .env, then set up
+                this Neko in the Caddyfile of this host. Existing Caddy entries are only
+                replaced or deleted after a question for each. Checks the public address
+                at the end. For the first setup and after a move to another server;
+                combine it with --no-build if the image exists already.
   --no-build    Skip the image build, only prepare .env/directories and recreate the
                 containers, so changed policy files, .env or mounts take effect.
   --no-cache    Build without Docker cache (also pulls the latest browser release).
@@ -47,6 +54,7 @@ while [[ $# -gt 0 ]]; do
     --no-cache) NO_CACHE="--no-cache" ;;
     --check) DO_CHECK=1 ;;
     --rollback) ROLLBACK=1; DO_BUILD=0 ;;
+    --configure) CONFIGURE=1 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 1 ;;
   esac
@@ -219,6 +227,12 @@ if [[ "$(env_get NEKO_MEMBER_MULTIUSER_USER_PASSWORD .env)" == "$(env_get NEKO_M
   warn "User and admin password in .env are identical; everyone who logs in becomes admin."
 fi
 
+if [[ "$CONFIGURE" == 1 ]]; then
+  # shellcheck source=deploy/setup-configure.sh
+  source deploy/setup-configure.sh
+  configure_questions
+fi
+
 # Compose prefers NEKO_BROWSER from the environment over .env; so does this.
 BROWSER="${NEKO_BROWSER:-$(env_get NEKO_BROWSER .env)}"; BROWSER="${BROWSER:-brave}"
 [[ "$BROWSER" =~ ^[a-z][a-z0-9-]*$ && -f "apps/$BROWSER/Dockerfile" ]] \
@@ -284,9 +298,24 @@ if has_file docker-compose.hls.yaml && ! has_file docker-compose.adaptive.yaml; 
   die "docker-compose.hls.yaml needs docker-compose.adaptive.yaml in COMPOSE_FILE as well."
 fi
 
+network_pending=0
 if has_file docker-compose.hls.yaml; then
   hls_origin="$(setting NEKO_MEDIA_HLS_ALLOWED_ORIGINS)"
   hls_proxies="$(setting NEKO_MEDIA_HLS_TRUSTED_PROXIES)"
+  if [[ "$CONFIGURE" == 1 && "$LOCAL_CADDY" == 1 ]]; then
+    # Caddy on this host reaches Neko through the gateway of its Docker network.
+    gateway="$(network_gateway)"
+    if [[ -n "$gateway" ]]; then
+      hls_proxies="$gateway/32"
+      env_set NEKO_MEDIA_HLS_TRUSTED_PROXIES "$hls_proxies"
+    else
+      # No network yet: Docker picks its address when Compose creates it, see
+      # "Start". Until then Compose only needs some value, which .env never gets.
+      network_pending=1
+      hls_proxies="127.0.0.1/32"
+      export NEKO_MEDIA_HLS_TRUSTED_PROXIES="$hls_proxies"
+    fi
+  fi
   missing=()
   [[ -n "$hls_origin" ]] || missing+=(NEKO_MEDIA_HLS_ALLOWED_ORIGINS)
   [[ -n "$hls_proxies" ]] || missing+=(NEKO_MEDIA_HLS_TRUSTED_PROXIES)
@@ -295,6 +324,7 @@ if has_file docker-compose.hls.yaml; then
     hint=""
     [[ -n "$gateway" ]] && hint="($gateway is the gateway of the Docker network of this setup, right for a proxy on the same host.)"
     die "HLS is enabled through COMPOSE_FILE, but .env lacks ${missing[*]}.
+    'bash setup.sh --configure' asks for them and sets up Caddy. By hand:
     Set the public https address of this Neko, e.g.
       NEKO_MEDIA_HLS_ALLOWED_ORIGINS=https://neko.example
     and the reverse proxy address as Neko sees it, e.g.
@@ -331,6 +361,8 @@ if [[ -n "$running_cid" ]]; then
 to .env (or remove them from the running setup on purpose with 'docker compose down' first)."
   fi
 fi
+
+if [[ "$CONFIGURE" == 1 ]]; then caddy_plan; fi
 
 # --------------------------------------------------------------------
 # Host directories and files
@@ -423,6 +455,15 @@ fi
 log "Validating Compose configuration"
 docker compose config --quiet
 
+if [[ "$network_pending" == 1 ]]; then
+  docker compose up --no-start --remove-orphans
+  gateway="$(network_gateway)"
+  [[ -n "$gateway" ]] || die "Docker reports no gateway for the new network; set NEKO_MEDIA_HLS_TRUSTED_PROXIES in .env."
+  hls_proxies="$gateway/32"
+  env_set NEKO_MEDIA_HLS_TRUSTED_PROXIES "$hls_proxies"
+  unset NEKO_MEDIA_HLS_TRUSTED_PROXIES
+fi
+
 if [[ "$RECREATE" == 1 ]]; then
   # A plain `up -d` keeps a running container whose image and Compose
   # configuration are unchanged. It would keep the old bind-mounted policy
@@ -504,7 +545,8 @@ if [[ -n "${hls_proxies:-}" ]]; then
   configured="$hls_proxies"
   if [[ -n "$gateway" && "$configured" != "$gateway" && "$configured" != "$gateway/32" ]]; then
     warn "Trusted proxy is '$configured', but the Docker network gateway is $gateway. If your"
-    warn "reverse proxy runs on this host, HLS will reject it; set $gateway/32 in .env."
+    warn "reverse proxy runs on this host, HLS will reject it; set $gateway/32 in .env"
+    warn "or run 'bash setup.sh --configure --no-build'."
   fi
 fi
 log "WebRTC needs UDP $WEBRTC_EPR open in the firewall. If video stays black for remote"
@@ -515,4 +557,10 @@ if [[ ${#generated[@]} -gt 0 ]]; then
   for key in "${generated[@]}"; do
     printf '    %s=%s\n' "$key" "$(env_get "$key" .env)"
   done
+fi
+
+if [[ "$CONFIGURE" == 1 ]]; then
+  echo
+  caddy_apply
+  check_public
 fi
